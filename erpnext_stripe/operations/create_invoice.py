@@ -176,6 +176,16 @@ def _get_quantity(line) -> float:
 
 
 def _get_rate(line, quantity: float) -> float:
+	# Invoice line amounts carry the allocated discounts and tax, unlike catalogue prices.
+	if (amount := getattr(line, "amount", None)) is not None:
+		discount = sum(entry.amount for entry in getattr(line, "discount_amounts", None) or [])
+		inclusive_tax = sum(
+			entry.amount
+			for entry in _get_tax_entries(line, "taxes", "tax_amounts")
+			if getattr(entry, "tax_behavior", None) == "inclusive" or getattr(entry, "inclusive", False)
+		)
+		return flt((amount - discount - inclusive_tax) / 100 / quantity)
+
 	amount_excluding_tax = getattr(line, "amount_excluding_tax", None)
 	if amount_excluding_tax is not None:
 		return flt(amount_excluding_tax / 100 / quantity)
