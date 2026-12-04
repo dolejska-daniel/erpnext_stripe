@@ -47,6 +47,10 @@ Subscribe to the following webhook events in the Stripe Dashboard:
 
 ### Payment Reconciliation
 
+The automatic fee instructions below require the separately installed [ALYF Banking app](https://github.com/alyf-de/banking), which provides **Bank Reconciliation Tool Beta**, **Banking Settings** and the Bank Account **Bank Fee Account** field.
+Installing this Stripe app on stock ERPNext does not install Banking.
+The ERPNext Bank Transaction **Included Fee** field alone does not establish that automatic fee accounting is available.
+
 Stripe acts as an intermediary clearing account. Create a dedicated **Bank Account** for the Stripe balance.
 Do not use the real bank account that receives Stripe payouts.
 
@@ -152,6 +156,23 @@ When Stripe pays out to the real bank account, reconcile the Stripe withdrawal a
 real-bank deposit. You can also use a **Journal Entry** through a money-in-transit account.
 
 The Stripe **Bank Account** balance in ERPNext should match the actual Stripe balance.
+
+#### Stock ERPNext without ALYF Banking
+
+Imports can also be reconciled with native Payment Entries and the standard Bank Reconciliation Tool.
+For a same-currency payment of 124.00 with a 4.16 processing fee and a 119.84 net deposit:
+
+1. Use a dedicated Stripe clearing Bank Account, not the bank that receives payouts.
+2. Create a Receive Payment Entry for the Customer into that clearing account.
+3. Set the paid/received amount to the net 119.84 and allocate the full 124.00 to the Sales Invoice.
+4. Add a 4.16 deduction against the fee expense account, with the appropriate cost center.
+5. Confirm the difference and unallocated amounts are zero, then submit.
+6. Reconcile the imported 119.84 deposit against the Payment Entry.
+
+The resulting GL debits the clearing account 119.84 and fee expense 4.16, and credits the receivable 124.00.
+Use the existing supplier-invoice clearing process below instead when a supplier invoice must book the fee expense.
+Do not post the same fee twice.
+Cross-currency or partial payment accounting needs its own reconciliation review.
 
 ### Local testing
 
