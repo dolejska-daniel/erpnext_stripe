@@ -59,7 +59,10 @@ def run(invoice: StripeInvoice) -> SalesInvoice | None:
 	if invoice.number:
 		invoice_doc.name = invoice.number
 		invoice_doc.flags.name_set = True
-	invoice_doc.due_date = invoice.due_date or today()
+	due_date = invoice.due_date
+	invoice_doc.due_date = (
+		_get_timestamp_date(due_date) if isinstance(due_date, (int, float)) else due_date or today()
+	)
 	# Stripe has already determined the due date; customer defaults must not shorten it.
 	invoice_doc.payment_terms_template = ""
 	invoice_doc.ignore_default_payment_terms_template = 1
