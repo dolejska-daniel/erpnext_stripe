@@ -22,6 +22,7 @@ from erpnext_stripe.tax_rates import (
 	get_tax_rate_percentage,
 	get_tax_rate_region,
 )
+from erpnext_stripe.utils import STRIPE_API_VERSION
 
 
 class MissingTaxAccountError(frappe.ValidationError):
@@ -53,6 +54,7 @@ def run(invoice: StripeInvoice) -> SalesInvoice | None:
 
 	settings = frappe.get_single("ERPNext Stripe Settings")
 	tax_rows = _get_invoice_tax_rows(invoice, settings)
+	lines = _get_invoice_lines(invoice, settings)
 
 	invoice_doc: SalesInvoice = frappe.new_doc("Sales Invoice")
 	invoice_doc.stripe_id = invoice.id
@@ -67,9 +69,9 @@ def run(invoice: StripeInvoice) -> SalesInvoice | None:
 	invoice_doc.project = settings.project
 	invoice_doc.selling_price_list = settings.price_list
 	_set_posting_datetime(invoice_doc, invoice)
-	_set_subscription_period(invoice_doc, invoice)
+	_set_subscription_period(invoice_doc, invoice, lines)
 
-	for line in invoice.lines.data:
+	for line in lines:
 		product_id = _get_product_id(line)
 		if not frappe.db.exists("Item", {"stripe_id": product_id}):
 			try:
@@ -133,6 +135,14 @@ def run(invoice: StripeInvoice) -> SalesInvoice | None:
 
 	_attach_invoice_pdf(invoice, invoice_doc)
 	return invoice_doc
+
+
+def _get_invoice_lines(invoice, settings):
+	if not getattr(invoice.lines, "has_more", False):
+		return invoice.lines.data
+
+	client = stripe.StripeClient(settings.get_password("api_key"), stripe_version=STRIPE_API_VERSION)
+	return list(client.v1.invoices.line_items.list(invoice.id, {"limit": 100}).auto_paging_iter())
 
 
 def _get_product_id(line) -> str:
@@ -231,8 +241,8 @@ def _get_invoice_accounting_timestamp(invoice: StripeInvoice) -> int | None:
 	return getattr(invoice, "created", None)
 
 
-def _set_subscription_period(invoice_doc: SalesInvoice, invoice: StripeInvoice):
-	period = _get_invoice_line_period(invoice)
+def _set_subscription_period(invoice_doc: SalesInvoice, invoice: StripeInvoice, lines=None):
+	period = _get_invoice_line_period(invoice, lines)
 	if not period:
 		return
 
@@ -241,9 +251,9 @@ def _set_subscription_period(invoice_doc: SalesInvoice, invoice: StripeInvoice):
 	invoice_doc.to_date = _get_timestamp_date(period_end - 1)
 
 
-def _get_invoice_line_period(invoice: StripeInvoice) -> tuple[int, int] | None:
+def _get_invoice_line_period(invoice: StripeInvoice, lines=None) -> tuple[int, int] | None:
 	periods = []
-	for line in invoice.lines.data:
+	for line in lines if lines is not None else invoice.lines.data:
 		period = getattr(line, "period", None)
 		period_start = getattr(period, "start", None)
 		period_end = getattr(period, "end", None)
