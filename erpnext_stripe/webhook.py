@@ -6,6 +6,10 @@ import stripe
 from erpnext_stripe.utils import configure_stripe
 
 EVENT_HANDLERS = {
+	"credit_note.created": "credit_note_updated",
+	"credit_note.voided": "credit_note_updated",
+	"refund.created": "refund_updated",
+	"refund.updated": "refund_updated",
 	"charge.succeeded": "charge_succeeded",
 	"customer.created": "customer_created",
 	"customer.updated": "customer_updated",

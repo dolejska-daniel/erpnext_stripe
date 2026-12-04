@@ -36,6 +36,10 @@ Subscribe to the following webhook events in the Stripe Dashboard:
 - `customer.created`
 - `customer.updated`
 - `invoice.finalized`
+- `credit_note.created`
+- `credit_note.voided`
+- `refund.created`
+- `refund.updated`
 
 ### Setup
 
@@ -44,6 +48,20 @@ Subscribe to the following webhook events in the Stripe Dashboard:
 3. Click **Import > Products** to import your Stripe products as ERPNext Items.
 4. Click **Import > Customers** to import existing Stripe customers as ERPNext Customers.
 5. Configure the webhook in Stripe Dashboard (the endpoint URL is shown in the settings form). Copy the webhook signing secret into **Webhook Secret** and save.
+
+### Credit notes and refunds
+
+An issued full Stripe credit note creates a submitted native Sales Invoice return against the original submitted invoice, reversing its revenue and VAT.
+The source currency, full amount, net and tax must match the original reversal.
+Partial or custom-line credits are rejected for manual review until line-level credit mapping is supported.
+Credit-note events fetch the current Stripe state so an older event cannot recreate a voided credit.
+Voiding a credit cancels the native return; linked payments can prevent cancellation and require manual resolution.
+
+A successful refund imports its balance transaction as a separate withdrawal, using the existing idempotent bank mapper.
+Pending and failed refunds do not create withdrawals.
+Reconcile the withdrawal with the credit through normal ERPNext payment accounting; a bank movement alone does not reverse revenue or VAT.
+Import the original invoice before the credit, and replay failed events after correcting the cause.
+Historical credits require replay; the date-range invoice importer does not backfill credit notes.
 
 ### Payment Reconciliation
 
