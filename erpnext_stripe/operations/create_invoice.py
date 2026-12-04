@@ -56,6 +56,7 @@ def run(invoice: StripeInvoice) -> SalesInvoice | None:
 
 	invoice_doc: SalesInvoice = frappe.new_doc("Sales Invoice")
 	invoice_doc.stripe_id = invoice.id
+	invoice_doc.currency = invoice.currency.upper()
 	if invoice.number:
 		invoice_doc.name = invoice.number
 		invoice_doc.flags.name_set = True

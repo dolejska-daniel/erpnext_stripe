@@ -116,6 +116,7 @@ class _SalesInvoiceDoc:
 def _stripe_invoice(total=1000, due_date="2026-06-30"):
 	return _stripe_object(
 		id="in_test",
+		currency="eur",
 		number="SI-STRIPE-TEST",
 		total=total,
 		due_date=due_date,
